@@ -1,0 +1,97 @@
+# LiteLLM OSS (v1.112.1) declarative proxy configuration for Microsoft Foundry on ACA.
+# All credentials and environment-specific endpoints are injected by Azure Container Apps
+# via environment variables and Key Vault secret references (zero LiteLLM Enterprise features).
+#
+# NOTE: Do NOT hardcode an `agents:` block here. The Microsoft Foundry Prompt Agent is
+# provisioned post-deploy by `scripts/seed_demo.py`, which dynamically registers both the
+# `azure_ai/agents/foundry-demo-agent` model route (stored in PostgreSQL via
+# `store_model_in_db: true`) and the incoming A2A agent once the Foundry agent is ready.
+
+model_list:
+  # Primary chat model on Microsoft Foundry Azure OpenAI endpoint.
+  # No api_key: authenticates passwordlessly via ManagedIdentityCredential /
+  # DefaultAzureCredential using ACA UAMI (AZURE_CLIENT_ID) + enable_azure_ad_token_refresh.
+  - model_name: demo-chat
+    litellm_params:
+      model: os.environ/LITELLM_PRIMARY_MODEL
+      api_base: os.environ/FOUNDRY_OPENAI_ENDPOINT
+      api_version: "2025-01-01-preview"
+
+  # Secondary open/reasoning model on Microsoft Foundry Inference endpoint.
+  # No api_key: authenticates via Microsoft Entra ID / DefaultAzureCredential.
+  - model_name: foundry-open-model
+    litellm_params:
+      model: os.environ/LITELLM_SECONDARY_MODEL
+      api_base: os.environ/FOUNDRY_INFERENCE_ENDPOINT
+
+  # Embeddings model on Microsoft Foundry Azure OpenAI endpoint (passwordless Entra ID).
+  - model_name: demo-embeddings
+    litellm_params:
+      model: os.environ/LITELLM_EMBEDDING_MODEL
+      api_base: os.environ/FOUNDRY_OPENAI_ENDPOINT
+      api_version: "2025-01-01-preview"
+
+  # Intentionally points at a non-existent deployment so calls deterministically fail,
+  # enter cooldown, and trigger transparent router fallback to `demo-chat`.
+  - model_name: demo-resilient
+    litellm_params:
+      model: azure/non-existent-demo-deployment
+      api_base: os.environ/FOUNDRY_OPENAI_ENDPOINT
+      api_version: "2025-01-01-preview"
+
+router_settings:
+  routing_strategy: simple-shuffle
+  num_retries: 1
+  allowed_fails: 1
+  cooldown_time: 60
+  fallbacks:
+    - demo-resilient:
+        - demo-chat
+
+litellm_settings:
+  # Drop unsupported provider-specific params for cross-provider & Foundry agent compatibility.
+  drop_params: true
+  # Required in LiteLLM OSS v1.112.1 to auto-acquire Entra ID tokens (UAMI / DefaultAzureCredential)
+  # when api_key is omitted on azure/* and azure_ai/* deployments.
+  enable_azure_ad_token_refresh: true
+  # Single-replica POC in-memory cache (no Redis required).
+  cache: true
+  cache_params:
+    type: local
+  # Export OpenTelemetry traces/spans to the ACA Managed OTel Agent -> Application Insights.
+  callbacks:
+    - otel
+
+general_settings:
+  store_model_in_db: true
+  master_key: os.environ/LITELLM_MASTER_KEY
+
+guardrails:
+  - guardrail_name: azure-prompt-shield
+    litellm_params:
+      guardrail: azure_entra_content_safety.EntraAzurePromptShieldGuardrail
+      mode: pre_call
+      api_base: os.environ/AZURE_CONTENT_SAFETY_BASE
+      cost_tier: free
+
+  - guardrail_name: azure-text-moderation
+    litellm_params:
+      guardrail: azure_entra_content_safety.EntraAzureTextModerationGuardrail
+      mode:
+        - pre_call
+        - post_call
+      api_base: os.environ/AZURE_CONTENT_SAFETY_BASE
+
+  - guardrail_name: presidio-pii
+    litellm_params:
+      guardrail: presidio
+      mode: pre_call
+      presidio_language: en
+      presidio_analyzer_api_base: os.environ/PRESIDIO_ANALYZER_API_BASE
+      presidio_anonymizer_api_base: os.environ/PRESIDIO_ANONYMIZER_API_BASE
+
+mcp_servers:
+  demo_tools:
+    url: os.environ/SAMPLE_MCP_URL
+    transport: http
+    description: "Self-contained retail demo MCP server running internally on ACA"

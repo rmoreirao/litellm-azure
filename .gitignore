@@ -1,0 +1,28 @@
+# Azure Developer CLI
+.azure/
+
+# Local environment & generated demo secrets
+.env
+.env.*
+!.env.example
+
+# Compiled ARM templates (keep infra/main.parameters.json tracked)
+infra/main.json
+infra/modules/*.json
+!infra/main.parameters.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+.ruff_cache/
+.mypy_cache/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
