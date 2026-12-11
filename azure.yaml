@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+
+name: litellm-azure-demo
+metadata:
+  template: litellm-azure-demo@0.1.0
+
+infra:
+  provider: bicep
+  path: infra
+  module: main
+
+services:
+  litellm-proxy:
+    project: ./litellm
+    host: containerapp
+    language: python
+    docker:
+      path: ./Dockerfile
+      context: .
+      remoteBuild: true
+
+  sample-mcp:
+    project: ./sample-mcp
+    host: containerapp
+    language: python
+    docker:
+      path: ./Dockerfile
+      context: .
+      remoteBuild: true
+
+hooks:
+  postdeploy:
+    windows:
+      shell: pwsh
+      run: python scripts/seed_demo.py
+    posix:
+      shell: sh
+      run: python3 scripts/seed_demo.py

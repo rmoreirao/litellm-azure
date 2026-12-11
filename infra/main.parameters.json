@@ -1,0 +1,75 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "environmentName": {
+      "value": "${AZURE_ENV_NAME}"
+    },
+    "location": {
+      "value": "${AZURE_LOCATION=swedencentral}"
+    },
+    "deployerPrincipalId": {
+      "value": "${AZURE_PRINCIPAL_ID}"
+    },
+    "litellmMasterKey": {
+      "value": "${LITELLM_MASTER_KEY}"
+    },
+    "litellmSaltKey": {
+      "value": "${LITELLM_SALT_KEY}"
+    },
+    "uiPassword": {
+      "value": "${LITELLM_UI_PASSWORD}"
+    },
+    "foundryA2aClientSecret": {
+      "value": "${FOUNDRY_A2A_CLIENT_SECRET=}"
+    },
+    "allowedIpRanges": {
+      "value": []
+    },
+    "useKeyVaultSecrets": {
+      "value": "${USE_KEY_VAULT_SECRETS=true}"
+    },
+    "postgresLocation": {
+      "value": "${POSTGRES_LOCATION=}"
+    },
+    "postgresSkuName": {
+      "value": "${POSTGRES_SKU_NAME=Standard_B1ms}"
+    },
+    "postgresSkuTier": {
+      "value": "${POSTGRES_SKU_TIER=Burstable}"
+    },
+    "contentSafetySku": {
+      "value": "${CONTENT_SAFETY_SKU=F0}"
+    },
+    "primaryChatModelName": {
+      "value": "${PRIMARY_CHAT_MODEL_NAME=gpt-5.4-mini}"
+    },
+    "primaryChatModelVersion": {
+      "value": "${PRIMARY_CHAT_MODEL_VERSION=2026-03-17}"
+    },
+    "primaryChatModelCapacity": {
+      "value": 30
+    },
+    "secondaryModelName": {
+      "value": "${SECONDARY_MODEL_NAME=DeepSeek-V3.2}"
+    },
+    "secondaryModelFormat": {
+      "value": "${SECONDARY_MODEL_FORMAT=DeepSeek}"
+    },
+    "secondaryModelVersion": {
+      "value": "${SECONDARY_MODEL_VERSION=1}"
+    },
+    "secondaryModelCapacity": {
+      "value": 10
+    },
+    "embeddingModelName": {
+      "value": "${EMBEDDING_MODEL_NAME=text-embedding-3-small}"
+    },
+    "embeddingModelVersion": {
+      "value": "${EMBEDDING_MODEL_VERSION=1}"
+    },
+    "embeddingModelCapacity": {
+      "value": 30
+    }
+  }
+}
